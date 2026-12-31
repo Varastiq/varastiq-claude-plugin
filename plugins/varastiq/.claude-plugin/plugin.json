@@ -1,0 +1,9 @@
+{
+  "name": "varastiq",
+  "displayName": "Varastiq",
+  "version": "1.1.0",
+  "description": "Ask Claude about your restaurant's Varastiq numbers — food cost and plate margin, ingredient price changes, inventory count variance, vendor spend, invoices, live P&L, daily sales and labor — read-only, for the locations you choose.",
+  "author": { "name": "Varastiq", "url": "https://varastiq.com" },
+  "homepage": "https://varastiq.com/docs/claude",
+  "keywords": ["restaurant", "food cost", "inventory", "invoices", "variance", "varastiq"]
+}

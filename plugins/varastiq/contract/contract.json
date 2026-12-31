@@ -1,0 +1,2084 @@
+{
+  "name": "varastiq.insights",
+  "version": "1.1.0",
+  "operations": {
+    "listLocations": {
+      "tier": "read",
+      "title": "List shared locations",
+      "summary": "Locations this connection may read, with the locationId every other op accepts.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "locationId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "locationId",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "locations"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getPriceChanges": {
+      "tier": "read",
+      "title": "Ingredient price changes",
+      "summary": "Unit-price increases/decreases between consecutive vendor invoices for one location, largest change first.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Location to query. Optional when the connection shares one location; see listLocations.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "startDate": {
+            "description": "Period start (YYYY-MM-DD). Default: 30 days before endDate.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "description": "Period end (YYYY-MM-DD). Default: today.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "vendor": {
+            "description": "Vendor name (case-insensitive \"contains\")",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "item": {
+            "description": "Item name (case-insensitive \"contains\")",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "direction": {
+            "description": "Only increases (up) or decreases (down).",
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "limit": {
+            "default": 25,
+            "description": "Rows to return, 1-100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "totalMatches": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "vendor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "previousUnitPrice": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "unitPrice": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "pctChange": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "direction": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "date": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "item",
+                "vendor",
+                "previousUnitPrice",
+                "unitPrice",
+                "pctChange",
+                "direction",
+                "date"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "basis": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "period",
+          "totalMatches",
+          "returned",
+          "truncated",
+          "changes",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getFoodCostByItem": {
+      "tier": "read",
+      "title": "Food cost by menu item",
+      "summary": "Menu-item sales, theoretical plate cost, food cost % and plate margin for one location and period, with a period summary.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Location to query. Optional when the connection shares one location; see listLocations.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "startDate": {
+            "description": "Period start (YYYY-MM-DD). Default: 30 days before endDate.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "description": "Period end (YYYY-MM-DD). Default: today.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "menuItem": {
+            "description": "Menu item name (case-insensitive \"contains\")",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "category": {
+            "description": "Menu-engineering class (star, plowhorse, puzzle, dog) (case-insensitive \"contains\")",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "sortBy": {
+            "default": "revenue",
+            "description": "Descending sort.",
+            "type": "string",
+            "enum": [
+              "revenue",
+              "foodCostPct",
+              "marginDollars",
+              "units"
+            ]
+          },
+          "limit": {
+            "default": 25,
+            "description": "Rows to return, 1-100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "revenue": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "theoreticalFoodCost": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "foodCostPct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "items": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "itemsCosted": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "itemsWithoutCost": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "revenue",
+              "theoreticalFoodCost",
+              "foodCostPct",
+              "items",
+              "itemsCosted",
+              "itemsWithoutCost"
+            ],
+            "additionalProperties": false
+          },
+          "totalMatches": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "menuItem": {
+                  "type": "string"
+                },
+                "unitsSold": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sellPrice": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "plateCost": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "foodCostPct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "plateMargin": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "marginDollars": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "revenue": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "menuClass": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "costStatus": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "costSource": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "menuItem",
+                "unitsSold",
+                "sellPrice",
+                "plateCost",
+                "foodCostPct",
+                "plateMargin",
+                "marginDollars",
+                "revenue",
+                "menuClass",
+                "costStatus",
+                "costSource"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "basis": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "period",
+          "summary",
+          "totalMatches",
+          "returned",
+          "truncated",
+          "items",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getCountVariance": {
+      "tier": "read",
+      "title": "Inventory count variance",
+      "summary": "Actual vs theoretical ingredient usage between the first and last completed counts in a period, in units and dollars, largest first.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Location to query. Optional when the connection shares one location; see listLocations.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "startDate": {
+            "description": "Period start; omit both dates to use all completed counts.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "description": "Period end.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "item": {
+            "description": "Ingredient name (case-insensitive \"contains\")",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "limit": {
+            "default": 25,
+            "description": "Rows to return, 1-100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "location": {
+                "type": "string"
+              },
+              "period": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "end": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "insufficientCounts": {
+                "type": "boolean",
+                "const": true
+              },
+              "countsInWindow": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "lastCountAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "location",
+              "period",
+              "insufficientCounts",
+              "countsInWindow",
+              "lastCountAt",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "location": {
+                "type": "string"
+              },
+              "period": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "end": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "insufficientCounts": {
+                "type": "boolean",
+                "const": false
+              },
+              "openingCountAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "closingCountAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "countsInWindow": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "varianceDollars": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "actualUsageDollars": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "theoreticalUsageDollars": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "itemsCosted": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "itemsWithoutCost": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "varianceDollars",
+                  "actualUsageDollars",
+                  "theoreticalUsageDollars",
+                  "itemsCosted",
+                  "itemsWithoutCost"
+                ],
+                "additionalProperties": false
+              },
+              "previousPeriodVarianceDollars": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "totalMatches": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "returned": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "unit": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "opening": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "delivered": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "wasted": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "closing": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "actualUsage": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "theoreticalUsage": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "varianceQty": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "varianceDollars": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "likelyCause": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "unit",
+                    "opening",
+                    "delivered",
+                    "wasted",
+                    "closing",
+                    "actualUsage",
+                    "theoreticalUsage",
+                    "varianceQty",
+                    "varianceDollars",
+                    "likelyCause"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "basis": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "location",
+              "period",
+              "insufficientCounts",
+              "openingCountAt",
+              "closingCountAt",
+              "countsInWindow",
+              "totals",
+              "previousPeriodVarianceDollars",
+              "totalMatches",
+              "returned",
+              "truncated",
+              "lines",
+              "basis"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "getVendorSpend": {
+      "tier": "read",
+      "title": "Spend by vendor",
+      "summary": "Invoice spend by vendor for one location and period, with invoice counts and share of total.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Location to query. Optional when the connection shares one location; see listLocations.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "startDate": {
+            "description": "Period start (YYYY-MM-DD). Default: 30 days before endDate.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "description": "Period end (YYYY-MM-DD). Default: today.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "vendor": {
+            "description": "Vendor name (case-insensitive \"contains\")",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "limit": {
+            "default": 20,
+            "description": "Rows to return, 1-50.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "totalSpend": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "invoiceCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totalMatches": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "vendors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vendor": {
+                  "type": "string"
+                },
+                "spend": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "invoices": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "sharePct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "firstInvoice": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "lastInvoice": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "vendor",
+                "spend",
+                "invoices",
+                "sharePct",
+                "firstInvoice",
+                "lastInvoice"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "basis": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "period",
+          "totalSpend",
+          "invoiceCount",
+          "totalMatches",
+          "returned",
+          "truncated",
+          "vendors",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lookupInvoice": {
+      "tier": "read",
+      "title": "Look up an invoice",
+      "summary": "A captured vendor invoice at one location by invoiceNumber, or by vendor + invoiceDate, with line items when few match.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Location to query. Optional when the connection shares one location; see listLocations.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "invoiceNumber": {
+            "description": "Invoice number (exact, case-insensitive).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "vendor": {
+            "description": "Vendor name (case-insensitive \"contains\")",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "invoiceDate": {
+            "description": "Invoice date (YYYY-MM-DD).",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "const": "5+"
+              }
+            ]
+          },
+          "invoices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vendor": {
+                  "type": "string"
+                },
+                "invoiceNumber": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "invoiceDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "paymentTerms": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lineCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "description": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "unit": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "unitPrice": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "total": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "priceFlagged": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "description",
+                      "quantity",
+                      "unit",
+                      "unitPrice",
+                      "total",
+                      "priceFlagged"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "vendor",
+                "invoiceNumber",
+                "invoiceDate",
+                "total",
+                "status",
+                "paymentTerms"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "found",
+          "invoices"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getLivePnl": {
+      "tier": "read",
+      "title": "Live P&L",
+      "summary": "Net sales, checks, all-in labor (hourly + salary + payroll tax), cost of goods, prime cost, sales per labor hour and a same-dates-last-year comparison for one location. Default period is last night.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Location to query. Optional when the connection shares one location; see listLocations.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "period": {
+            "default": "yesterday",
+            "description": "yesterday = last night in the location time zone. custom needs startDate and endDate.",
+            "type": "string",
+            "enum": [
+              "yesterday",
+              "week_to_date",
+              "month_to_date",
+              "last_month",
+              "custom"
+            ]
+          },
+          "startDate": {
+            "description": "custom only: period start (YYYY-MM-DD).",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "description": "custom only: period end (YYYY-MM-DD).",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "label": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "netSales": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "checks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avgCheck": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "labor": {
+            "type": "object",
+            "properties": {
+              "hourly": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "hourlyHours": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "salaryIncluded": {
+                "type": "boolean"
+              },
+              "salary": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "payrollTax": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "allIn": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "allInPct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "configuredSalaryAndTax": {
+                "type": "boolean"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "hourly",
+              "hourlyHours",
+              "salaryIncluded",
+              "salary",
+              "payrollTax",
+              "allIn",
+              "allInPct",
+              "configuredSalaryAndTax",
+              "sources"
+            ],
+            "additionalProperties": false
+          },
+          "cogs": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "purchase_rate",
+                  "recipe_theoretical",
+                  "closed_count",
+                  "none"
+                ]
+              },
+              "buckets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "bucket": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "pct": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "bucket",
+                    "label",
+                    "amount",
+                    "pct"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "total",
+              "pct",
+              "source",
+              "buckets"
+            ],
+            "additionalProperties": false
+          },
+          "primeCost": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "primeCostPct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "salesPerLaborHour": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastYear": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "period": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "netSales": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "primeCostPctNoTax": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "thisPeriodPrimeCostPctNoTax": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "changePoints": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "netSalesChangePct": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "period",
+                  "netSales",
+                  "primeCostPctNoTax",
+                  "thisPeriodPrimeCostPctNoTax",
+                  "changePoints",
+                  "netSalesChangePct"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dataThrough": {
+            "type": "object",
+            "properties": {
+              "sales": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "labor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "invoices": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "sales",
+              "labor",
+              "invoices"
+            ],
+            "additionalProperties": false
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "basis": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "period",
+          "label",
+          "timeZone",
+          "netSales",
+          "checks",
+          "avgCheck",
+          "labor",
+          "cogs",
+          "primeCost",
+          "primeCostPct",
+          "salesPerLaborHour",
+          "lastYear",
+          "dataThrough",
+          "notes",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getDailySales": {
+      "tier": "read",
+      "title": "Daily sales",
+      "summary": "Net sales, checks, average check, guests and discounts per business day for one location (POS-connected locations).",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Location to query. Optional when the connection shares one location; see listLocations.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "startDate": {
+            "description": "Period start (YYYY-MM-DD). Default: 30 days before endDate.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "description": "Period end (YYYY-MM-DD). Default: today.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "limit": {
+            "default": 31,
+            "description": "Rows to return, 1-366.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "totalMatches": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "netSales": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "grossSales": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "discounts": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "checks": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "avgCheck": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "guests": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "netSales",
+              "grossSales",
+              "discounts",
+              "checks",
+              "avgCheck",
+              "guests"
+            ],
+            "additionalProperties": false
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "netSales": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "grossSales": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "discounts": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "refunds": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "checks": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "avgCheck": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "guests": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "date",
+                "netSales",
+                "grossSales",
+                "discounts",
+                "refunds",
+                "checks",
+                "avgCheck",
+                "guests"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "period",
+          "totalMatches",
+          "returned",
+          "truncated",
+          "totals",
+          "days",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getLaborSummary": {
+      "tier": "read",
+      "title": "Labor summary",
+      "summary": "Hourly labor dollars and hours, prorated salary, payroll tax, all-in labor % of sales and sales per labor hour for one location and period, with POS labor per day.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Location to query. Optional when the connection shares one location; see listLocations.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "startDate": {
+            "description": "Period start (YYYY-MM-DD). Default: 30 days before endDate.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "description": "Period end (YYYY-MM-DD). Default: today.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "limit": {
+            "default": 31,
+            "description": "Rows to return, 1-366.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "netSales": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "hourly": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "hourlyHours": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "salaryIncluded": {
+                "type": "boolean"
+              },
+              "salary": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "payrollTax": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "allIn": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "allInPct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "salesPerLaborHour": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "configuredSalaryAndTax": {
+                "type": "boolean"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "netSales",
+              "hourly",
+              "hourlyHours",
+              "salaryIncluded",
+              "salary",
+              "payrollTax",
+              "allIn",
+              "allInPct",
+              "salesPerLaborHour",
+              "configuredSalaryAndTax",
+              "sources"
+            ],
+            "additionalProperties": false
+          },
+          "totalMatches": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "netSales": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "laborCost": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "laborHours": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "laborPct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "salesPerLaborHour": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "date",
+                "netSales",
+                "laborCost",
+                "laborHours",
+                "laborPct",
+                "salesPerLaborHour"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "basis": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "period",
+          "totals",
+          "totalMatches",
+          "returned",
+          "truncated",
+          "days",
+          "notes",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "errors": {
+    "INVALID_COMMAND": "The command does not match the contract; see issues.",
+    "UNAUTHENTICATED": "No valid Varastiq connection. Run `varastiq login`.",
+    "LOCATION_REQUIRED": "Several locations are shared; pass locationId.",
+    "LOCATION_NOT_SHARED": "That location is not shared with this connection.",
+    "NO_LOCATIONS": "No shared locations remain on this connection.",
+    "INVALID_DATE": "A date is malformed or the range is reversed.",
+    "RANGE_TOO_LARGE": "Date ranges are limited to one year.",
+    "LOOKUP_INPUT": "lookupInvoice needs invoiceNumber, or vendor and invoiceDate.",
+    "PERIOD_INPUT": "A custom period needs startDate and endDate; other periods take neither.",
+    "VARIANCE_NOT_COSTED": "Variance exists but could not be priced.",
+    "RATE_LIMITED": "Too many requests; wait a minute.",
+    "UNAVAILABLE": "Temporarily unavailable."
+  },
+  "hash": "bd34c713b4a8d072"
+}

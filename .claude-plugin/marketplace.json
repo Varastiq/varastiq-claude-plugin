@@ -1,0 +1,13 @@
+{
+  "name": "varastiq",
+  "owner": { "name": "Varastiq", "url": "https://varastiq.com" },
+  "description": "Varastiq plugins for Claude.",
+  "plugins": [
+    {
+      "name": "varastiq",
+      "source": "./plugins/varastiq",
+      "description": "Read-only Varastiq restaurant numbers in Claude: food cost, price changes, count variance, vendor spend, invoices, live P&L, daily sales and labor.",
+      "category": "productivity"
+    }
+  ]
+}
